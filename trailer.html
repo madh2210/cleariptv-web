@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ClearIPTV · tráiler</title>
+<!-- Reproductor del tráiler para la ficha de ClearIPTV en teles LG: YouTube no deja incrustar vídeos en una app
+     instalada sin una página web de origen. Avisa a la app con postMessage: tr:playing y tr:ended. -->
+<style>html,body{margin:0;height:100%;background:#070A17;overflow:hidden}#p{position:absolute;top:50%;left:50%;width:max(100vw,177.78vh);height:max(100vh,56.25vw);transform:translate(-50%,-50%)}</style>
+</head>
+<body>
+<div id="p"></div>
+<script>
+var q = new URLSearchParams(location.search);
+var key = q.get('v') || '';
+var sound = q.get('sound') !== '0';
+var started = false;
+function tell(m) { try { parent.postMessage(m, '*'); } catch (e) {} }
+if (!/^[A-Za-z0-9_-]{11}$/.test(key)) tell('tr:ended');
+function onYouTubeIframeAPIReady() {
+  if (!/^[A-Za-z0-9_-]{11}$/.test(key)) return;
+  new YT.Player('p', {
+    videoId: key, host: 'https://www.youtube-nocookie.com',
+    playerVars: { autoplay: 1, mute: sound ? 0 : 1, controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1, iv_load_policy: 3, cc_load_policy: 0 },
+    events: {
+      onReady: function (e) {
+        var p = e.target;
+        if (sound) { p.unMute(); p.setVolume(80); } else p.mute();
+        p.playVideo();
+        setTimeout(function () { if (!started) { p.mute(); p.playVideo(); } }, 2500);
+      },
+      onStateChange: function (e) { if (e.data === 1 && !started) { started = true; tell('tr:playing'); } if (e.data === 0) tell('tr:ended'); },
+      onError: function () { tell('tr:ended'); }
+    }
+  });
+}
+</script>
+<script src="https://www.youtube.com/iframe_api"></script>
+</body>
+</html>
